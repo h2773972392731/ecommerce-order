@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}新建订单 · 订单工作台{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'orders' %}">返回新订单</a>
+  <header class="page-header">
+    <div><h1>新建订单</h1><p>填写商品明细，订单总额由服务端计算。</p></div>
+  </header>
+  <section class="surface">
+    <form method="post" class="entry-form" data-order-form data-product-options-url="{% url 'product_options' %}">
+      {% csrf_token %}
+      {{ form.submission_token }}
+      {{ form.submission_token.errors }}
+      {{ form.non_field_errors }}
+      {{ lines.management_form }}
+      {{ lines.non_form_errors }}
+      <div data-lines>
+        {% for line in lines %}{% include "order_line_fields.html" with line=line %}{% endfor %}
+      </div>
+      <template data-empty-line>{% include "order_line_fields.html" with line=lines.empty_form %}</template>
+      <div class="form-actions">
+        <button type="button" class="button secondary" data-add-line>添加一项商品</button>
+        <button type="submit" class="button primary">提交订单</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

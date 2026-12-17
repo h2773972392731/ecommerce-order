@@ -1,0 +1,7 @@
+{% if pager.previous or pager.next %}
+  <nav class="pager" aria-label="分页">
+    {% if pager.previous %}<a class="button secondary" href="{{ pager.previous }}">上一页</a>{% endif %}
+    <span>第 {{ pager.number }} 页</span>
+    {% if pager.next %}<a class="button secondary" href="{{ pager.next }}">下一页</a>{% endif %}
+  </nav>
+{% endif %}

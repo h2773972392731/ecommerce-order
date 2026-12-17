@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}订单详情 · 订单工作台{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'orders' %}">返回新订单</a>
+  <header class="page-header">
+    <div><h1>订单详情</h1><p class="mono">{{ order.pk }}</p></div>
+    {% if order.status == "pending" %}
+      <a class="button danger" href="{% url 'workflow_list' %}?development_order={{ order.pk }}">申请取消</a>
+    {% endif %}
+  </header>
+  <dl class="metrics">
+    <div><dt>订单状态</dt><dd><span class="status {{ order.status }}">{{ order.get_status_display }}</span></dd></div>
+    <div><dt>订单金额（元）</dt><dd>{{ order.total }}</dd></div>
+    <div><dt>创建时间</dt><dd class="date">{{ order.created_at|date:"Y-m-d H:i:s" }}</dd></div>
+    {% if order.cancelled_at %}<div><dt>取消时间</dt><dd class="date">{{ order.cancelled_at|date:"Y-m-d H:i:s" }}</dd></div>{% endif %}
+  </dl>
+  <section class="surface table-scroll">
+    <table>
+      <caption>商品明细</caption>
+      <thead>
+        <tr><th>商品编码</th><th>商品名称</th><th>数量</th><th class="numeric">单价（元）</th><th class="numeric">小计（元）</th></tr>
+      </thead>
+      <tbody>
+        {% for line in order.lines.all %}
+          <tr>
+            <td class="mono">{% if line.catalog_verified %}{{ line.sku }}{% else %}未匹配{% endif %}</td>
+            <td>{{ line.item_name|default:"—" }}</td>
+            <td>{{ line.quantity }}</td>
+            <td class="numeric">{{ line.unit_price }}</td>
+            <td class="numeric">{{ line.subtotal }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

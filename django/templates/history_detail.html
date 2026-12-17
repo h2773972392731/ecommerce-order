@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}历史订单详情 · 订单工作台{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'history' %}">返回历史订单</a>
+  <header class="page-header"><div><h1>历史订单详情</h1>{% if order %}<p class="mono">{{ order.order_no }}</p>{% endif %}</div></header>
+  {% if error %}
+    <p class="notice error" role="alert">{{ error }}</p>
+  {% else %}
+    <dl class="metrics">
+      <div><dt>状态码</dt><dd>{{ order.state_codes|join:"、"|default:"—" }}</dd></div>
+      <div><dt>订单金额</dt><dd>{{ order.total_amount|default_if_none:"—" }}</dd></div>
+      <div><dt>下单时间</dt><dd class="date">{{ order.ordered_at|default_if_none:"—" }}</dd></div>
+    </dl>
+    <section class="surface table-scroll">
+      <table>
+        <caption>历史订单明细</caption>
+        <thead><tr><th>商品编码</th><th>状态码</th><th class="numeric">数量</th><th class="numeric">单价</th><th class="numeric">金额</th></tr></thead>
+        <tbody>{% for line in order.lines %}<tr><td class="mono">{{ line.item_code|default:"未匹配" }}</td><td>{{ line.state_code|default_if_none:"—" }}</td><td class="numeric">{{ line.quantity|default_if_none:"—" }}</td><td class="numeric">{{ line.unit_price|default_if_none:"—" }}</td><td class="numeric">{{ line.amount|default_if_none:"—" }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+  {% endif %}
+{% endblock %}

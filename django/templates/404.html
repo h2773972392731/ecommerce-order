@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}未找到订单 · 订单工作台{% endblock %}
+{% block content %}
+  <header class="page-header"><div><h1>未找到记录</h1><p>请检查订单号后重新查询。</p></div></header>
+  <a class="button primary" href="{% url 'orders' %}">返回订单工作台</a>
+{% endblock %}

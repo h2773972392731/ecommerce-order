@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}异常处理登录 · 订单工作台{% endblock %}
+{% block content %}
+  <header class="page-header"><h1>订单异常处理登录</h1></header>
+  <section class="surface workflow-form">
+    <form method="post" class="entry-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button primary" type="submit">登录</button>
+    </form>
+  </section>
+{% endblock %}

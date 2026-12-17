@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}历史订单 · 订单工作台{% endblock %}
+{% block content %}
+  <header class="page-header">
+    <div><h1>历史订单</h1><p>通过现有订单 API 查询真实订单，状态沿用原始代码。</p></div>
+    <a class="button secondary" href="{% url 'assistant' %}">AI 查单</a>
+  </header>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <section class="surface" aria-label="历史订单查询">
+    <form method="get" class="filters">
+      {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+      <button class="button primary" type="submit">查询</button>
+      <a class="button plain" href="{% url 'history' %}">清空</a>
+    </form>
+    <div class="table-scroll">
+      <table>
+        <caption>历史订单列表</caption>
+        <thead><tr><th>订单号</th><th>下单时间</th><th>状态码</th><th class="numeric">明细数</th><th class="numeric">金额</th></tr></thead>
+        <tbody>
+          {% for order in orders %}
+            <tr><td><a class="mono" href="{% url 'history_detail' order.order_no %}">{{ order.order_no }}</a></td><td>{{ order.ordered_at|default_if_none:"—" }}</td><td>{{ order.state_codes|join:"、"|default:"—" }}</td><td class="numeric">{{ order.detail_count }}</td><td class="numeric">{{ order.total_amount|default_if_none:"—" }}</td></tr>
+          {% empty %}
+            <tr><td class="empty" colspan="5">{% if error %}历史订单暂不可用。{% else %}没有匹配的订单。{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "pagination.html" %}
+  </section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}AI 查单 · 订单工作台{% endblock %}
+{% block content %}
+  <header class="page-header"><div><h1>AI 查单助手</h1><p>用自然语言汇总历史订单，结果来自现有订单 API。</p></div></header>
+  {% if not configured and not error %}<p class="notice">配置 {{ provider_name }} API Key 后即可提交问题。</p>{% endif %}
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <section class="surface">
+    <form method="post" class="entry-form" data-assistant-form>
+      {% csrf_token %}
+      <div class="field">{{ form.question.label_tag }}{{ form.question }}{{ form.question.errors }}</div>
+      <div class="question-examples">
+        <button type="button" class="button secondary" data-example="状态码 20 的历史订单有多少，合计金额是多少？">状态码 20 的订单</button>
+        <button type="button" class="button secondary" data-example="全部历史订单有多少，合计金额是多少？">全部历史订单</button>
+      </div>
+      <button type="submit" class="button primary">查询历史订单</button>
+    </form>
+  </section>
+  {% if summary %}
+    <section class="result" aria-label="查询结果">
+      <h2>汇总结果</h2>
+      <p class="criteria">实际筛选
+        {% if filters.order_no %}<span class="chip">订单号 {{ filters.order_no }}</span>{% endif %}
+        {% if filters.state_code %}<span class="chip">状态码 {{ filters.state_code }}</span>{% endif %}
+        {% if not filters %}<span class="chip">全部历史订单</span>{% endif %}
+      </p>
+      <dl class="metrics">
+        <div><dt>订单数</dt><dd>{{ summary.order_count }}</dd></div>
+        <div><dt>明细数</dt><dd>{{ summary.detail_count }}</dd></div>
+        <div><dt>金额合计</dt><dd>{{ summary.total_amount|default_if_none:"暂无法汇总" }}</dd></div>
+      </dl>
+      {% if summary.invalid_amount_count %}<p class="notice">原始数据有 {{ summary.invalid_amount_count }} 条金额异常明细。</p>{% endif %}
+      <p class="source">数据来源 <code>GET /orders/summary</code></p>
+    </section>
+  {% endif %}
+{% endblock %}

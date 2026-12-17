@@ -1,0 +1,9 @@
+[
+  {"id":"DEMO-01","version":"1.0","title":"负金额复核","categories":["amount"],"trigger":"negative_amount","evidence":"E-NEGATIVE","action":"check_negative","text":"发现负金额明细时，核对原始记账凭据和冲销记录。仅凭负金额不能判定退款、取消或记账错误。"},
+  {"id":"DEMO-02","version":"1.0","title":"无效金额复核","categories":["amount"],"trigger":"invalid_amount","evidence":"E-INVALID","action":"check_amount","text":"金额缺失或格式无法识别时，标记汇总金额待核对。请用原始业务凭据确认金额，复核完成前不要给出确定总额。"},
+  {"id":"DEMO-03","version":"1.0","title":"明细状态复核","categories":["state"],"trigger":"state_issue","evidence":"E-STATE-ISSUE","action":"check_state","text":"发现同一订单内状态不一致或缺失时，按明细核对状态流转记录。保留源状态码，含义待业务确认。"},
+  {"id":"DEMO-04","version":"1.0","title":"开发库取消审批","categories":["cancel"],"trigger":"development_pending","evidence":"E-DEV-PENDING","action":"request_review","text":"开发库待处理订单可以提出取消申请。由另一位有复核权限的人员确认，批准时重新检查订单状态。"},
+  {"id":"DEMO-05","version":"1.0","title":"历史订单只读","categories":["cancel"],"trigger":"historical","evidence":"E-SOURCE","action":"refer_history","text":"历史订单用于核对资料。需要处理历史订单时记录依据并转交业务负责人，当前工作台只提供查询。"},
+  {"id":"DEMO-06","version":"1.0","title":"常规核对","categories":["routine","amount","state"],"trigger":"routine","evidence":"E-CHECKED","action":"routine_check","text":"所查的状态和金额字段未见规则覆盖的异常时，记录核对结果。有其他疑点时收集凭据交由经办人继续调查。"},
+  {"id":"DEMO-07","version":"1.0","title":"开发库订单已结束","categories":["cancel"],"trigger":"development_closed","evidence":"E-DEV-PENDING","action":"check_closed","text":"开发库订单已非待处理状态。先核对现有处理记录；当前状态无需重复提交取消。"}
+]

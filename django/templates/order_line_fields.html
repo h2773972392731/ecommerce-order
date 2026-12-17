@@ -1,0 +1,22 @@
+<div class="line-fields" data-order-line>
+  {{ line.non_field_errors }}
+  <div class="field catalog-picker" data-product-picker hidden>
+    <label for="{{ line.prefix }}-product-search">搜索商品库</label>
+    <input type="search" id="{{ line.prefix }}-product-search" data-product-search
+           autocomplete="off" maxlength="68" placeholder="输入商品编码、名称、型号或品牌"
+           aria-describedby="{{ line.prefix }}-product-status">
+    <p id="{{ line.prefix }}-product-status" class="catalog-status" role="status" data-product-status></p>
+    <ul class="catalog-options" aria-label="匹配商品" data-product-results hidden></ul>
+  </div>
+  {{ line.catalog_selection }}
+  <div class="field">
+    {{ line.sku.label_tag }}{{ line.sku }}{{ line.sku.errors }}{{ line.catalog_selection.errors }}
+  </div>
+  <div class="field">
+    <label for="{{ line.prefix }}-item-name">商品名称</label>
+    <input id="{{ line.prefix }}-item-name" data-product-name readonly
+           value="{{ line.cleaned_data.item_name|default:'' }}">
+  </div>
+  <div class="field">{{ line.quantity.label_tag }}{{ line.quantity }}{{ line.quantity.errors }}</div>
+  <div class="field">{{ line.unit_price.label_tag }}{{ line.unit_price }}{{ line.unit_price.errors }}</div>
+</div>

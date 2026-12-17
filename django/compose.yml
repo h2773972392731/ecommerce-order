@@ -1,0 +1,94 @@
+name: django-order-system
+
+x-django: &django
+  image: django-order-system-web:local
+  environment: &django-env
+    DJANGO_DB_HOST: ${DJANGO_DB_HOST:-192.168.0.110}
+    DJANGO_DB_NAME: ecommerce_order_dev
+    DJANGO_DB_USER: ecommerce_order_app
+    DJANGO_DB_PASSWORD_FILE: /run/secrets/db_password
+    DJANGO_SECRET_KEY_FILE: /run/secrets/django_key
+  secrets:
+    - db_password
+    - django_key
+
+services:
+  migrate:
+    <<: *django
+    environment:
+      <<: *django-env
+      DJANGO_DB_READ_TIMEOUT: '60'
+    command: ['python', 'manage.py', 'migrate', '--noinput']
+  web:
+    <<: *django
+    build:
+      context: .
+      target: django
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *django-env
+      LEGACY_API_BASE_URL: http://api:8000
+      HISTORY_MCP_URL: http://order-mcp:9000/mcp
+      HISTORY_MCP_TOKEN_FILE: /run/secrets/history_mcp_token
+      AI_PROVIDER: ${ORDER_AI_PROVIDER:-openai}
+      OPENAI_BASE_URL: https://api.openai.com/v1
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DJANGO_AI_API_KEY_FILE: /run/secrets/ai_key
+    secrets:
+      - db_password
+      - django_key
+      - ai_key
+      - history_mcp_token
+    networks:
+      - default
+      - legacy
+      - workflow
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - 'from urllib.request import urlopen; urlopen("http://127.0.0.1:8000/health/ready/", timeout=5).close()'
+      interval: 5s
+      timeout: 6s
+      retries: 5
+  order-mcp:
+    build:
+      context: .
+      target: order-mcp
+    environment:
+      HISTORY_MCP_TOKEN_FILE: /run/secrets/history_mcp_token
+    secrets:
+      - history_mcp_token
+    networks:
+      - legacy
+      - workflow
+  nginx:
+    build:
+      context: .
+      target: nginx
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:8080:80'
+
+secrets:
+  db_password:
+    environment: DJANGO_DB_PASSWORD
+  django_key:
+    environment: DJANGO_SECRET_KEY
+  ai_key:
+    environment: DJANGO_AI_API_KEY
+  history_mcp_token:
+    environment: HISTORY_MCP_TOKEN
+
+networks:
+  workflow:
+    internal: true
+  legacy:
+    external: true
+    name: ecommerce-order-api_default

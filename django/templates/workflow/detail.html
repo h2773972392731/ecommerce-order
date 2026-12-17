@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}异常处理详情 · 订单工作台{% endblock %}
+{% block content %}
+  <a class="back-link" href="{% url 'workflow_list' %}">返回异常处理</a>
+  <header class="page-header">
+    <div><h1>{{ case.get_category_display }}</h1>
+      <p>{{ case.get_source_display }} · <span class="mono">{{ case.order_no }}</span></p>
+    </div>
+    <span class="chip">{{ case.get_status_display }}</span>
+  </header>
+  {% if error %}
+    <p class="notice error" role="alert">{{ error }} <small>请求 ID <code>{{ request.request_id }}</code></small></p>
+  {% endif %}
+  {% if retry %}
+    <form method="post" action="{% url 'workflow_retry' case.pk %}">
+      {% csrf_token %}<button class="button secondary" type="submit">重试分析</button>
+    </form>
+  {% endif %}
+  {% if facts %}
+    <section class="surface workflow-panel">
+      <h2>订单事实</h2>
+      {% if case.source == "history" %}
+        <a href="{% url 'history_detail' case.order_no %}">查看历史明细</a>
+      {% elif case.development_order_id %}
+        <a href="{% url 'order_detail' case.development_order_id %}">查看开发库订单</a>
+      {% endif %}
+      <ul>
+        <li><code>E-SOURCE</code> {{ case.get_source_display }}</li>
+        <li><code>E-DETAILS</code> 明细数 {{ facts.detail_count }}，合计 {{ facts.total_amount|default_if_none:"待核对" }}</li>
+        <li><code>E-STATES</code> 原始状态 {{ facts.states|join:"、"|default:"缺失" }}</li>
+        <li><code>E-NEGATIVE</code> 负金额明细 {{ facts.negative_amount|yesno:"有,无" }}</li>
+        <li><code>E-INVALID</code> 金额异常明细 {{ facts.invalid_amount }} 条</li>
+        <li><code>E-STATE-ISSUE</code> 状态缺失 {{ facts.missing_state|yesno:"有,无" }}，状态种类 {{ facts.states|length }}</li>
+        {% if case.source == "development" %}<li><code>E-DEV-PENDING</code> 待处理 {{ facts.pending|yesno:"是,否" }}</li>{% endif %}
+        <li><code>E-CHECKED</code> 已核对状态及金额字段</li>
+      </ul>
+    </section>
+  {% endif %}
+  {% if rules or action %}
+    <section class="surface workflow-panel">
+      <h2>处理建议</h2>
+      {% if action %}
+        <p><strong>{{ action }}</strong></p>
+        <p>引用事实 {{ recommendation.evidence_ids|join:"、" }}</p>
+      {% endif %}
+      <h3>命中的演示规则</h3>
+      {% for rule in rules %}
+        <article class="workflow-rule">
+          <strong>{{ rule.title }}</strong>
+          <span class="chip">{{ rule.id }} · v{{ rule.version }}</span>
+          {% if rule.id in recommendation.rule_ids %}<span class="chip">已引用</span>{% endif %}
+          <p>{{ rule.text }}</p>
+        </article>
+      {% endfor %}
+    </section>
+  {% endif %}
+  <section class="surface workflow-panel">
+    <h2>人工复核记录</h2>
+    <p>经办人 {{ case.operator.username }} · {{ case.created_at|date:"Y-m-d H:i:s" }}</p>
+    {% if case.note %}<p class="workflow-note">{{ case.note }}</p>{% endif %}
+    {% if case.submitted_at %}<p>提交复核 {{ case.submitted_at|date:"Y-m-d H:i:s" }}</p>{% endif %}
+    {% if case.reviewer %}
+      <p>复核人 {{ case.reviewer.username }} · {{ case.reviewed_at|date:"Y-m-d H:i:s" }}</p>
+      <p>执行结果 {{ case.get_status_display }}</p>
+      <p class="workflow-note">{{ case.review_note }}</p>
+    {% endif %}
+    {% if can_submit %}
+      <form method="post" action="{% url 'workflow_submit' case.pk %}">
+        {% csrf_token %}<button class="button secondary" type="submit">提交取消复核</button>
+      </form>
+    {% endif %}
+    {% if can_review %}
+      <form method="post" action="{% url 'workflow_review' case.pk %}" class="workflow-form">
+        {% csrf_token %}{{ review_form.as_p }}
+        <button class="button primary" type="submit">提交复核结果</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

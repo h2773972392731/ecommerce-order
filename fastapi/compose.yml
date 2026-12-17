@@ -1,0 +1,27 @@
+name: ecommerce-order-api
+
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    environment:
+      ORDER_DB_HOST: ${ORDER_DB_HOST:-192.168.0.110}
+      ORDER_DB_PORT: ${ORDER_DB_PORT:-3306}
+      ORDER_DB_NAME: ${ORDER_DB_NAME:-grundf}
+      ORDER_DB_USER: ${ORDER_DB_USER:-root}
+      ORDER_DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    ports:
+      - '127.0.0.1:${ORDER_API_PORT:-8000}:8000'
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'from urllib.request import urlopen; urlopen("http://127.0.0.1:8000/health/ready", timeout=5).close()']
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 10s
+
+secrets:
+  db_password:
+    environment: ORDER_DB_PASSWORD

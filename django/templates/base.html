@@ -1,0 +1,26 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}订单工作台{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'orders/site.css' %}">
+  <script defer src="{% static 'orders/site.js' %}"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="{% url 'orders' %}"><span class="brand-mark" aria-hidden="true">订</span>订单工作台</a>
+      <nav aria-label="主导航">
+        <a href="{% url 'orders' %}" {% if request.resolver_match.url_name == 'orders' or request.resolver_match.url_name == 'order_create' or request.resolver_match.url_name == 'order_detail' %}aria-current="page"{% endif %}>新订单</a>
+        <a href="{% url 'history' %}" {% if request.resolver_match.url_name == 'history' or request.resolver_match.url_name == 'history_detail' %}aria-current="page"{% endif %}>历史订单</a>
+        <a href="{% url 'products' %}" {% if request.resolver_match.url_name == 'products' %}aria-current="page"{% endif %}>商品查询</a>
+        <a href="{% url 'assistant' %}" {% if request.resolver_match.url_name == 'assistant' %}aria-current="page"{% endif %}>AI 查单</a>
+        <a href="{% url 'workflow_list' %}" {% if request.resolver_match.url_name == 'workflow_list' or request.resolver_match.url_name == 'workflow_detail' %}aria-current="page"{% endif %}>订单异常处理</a>
+      </nav>
+    </div>
+  </header>
+  <main class="workspace">{% block content %}{% endblock %}</main>
+</body>
+</html>

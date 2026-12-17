@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}商品查询 · 订单工作台{% endblock %}
+{% block content %}
+  <header class="page-header"><h1>商品查询</h1></header>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <section class="surface" aria-label="商品查询">
+    <form method="get" action="{% url 'products' %}" class="filters product-filters">
+      <div class="field">
+        {{ form.q.label_tag }}{{ form.q }}{{ form.q.errors }}
+      </div>
+      <button class="button primary" type="submit">查询</button>
+      <a class="button plain" href="{% url 'products' %}">清空</a>
+    </form>
+    {% if form.page.errors %}<p class="notice error" role="alert">页码无效，请从第一页查询。</p>{% endif %}
+    {% if not error and not form.errors %}
+      <div class="table-scroll">
+        <table class="product-table">
+          <thead>
+            <tr>
+              <th scope="col">商品编码</th>
+              <th scope="col">商品名称</th>
+              <th scope="col">品牌</th>
+              <th scope="col">供应商</th>
+              <th scope="col">产地</th>
+              <th scope="col">详情</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in products %}
+              <tr>
+                <td class="mono">{{ item.item_code|default:"—" }}</td>
+                <td class="product-name">{{ item.item_name|default:"—" }}</td>
+                <td>{{ item.brand|default:"—" }}</td>
+                <td>{{ item.supplier|default:"—" }}</td>
+                <td>{{ item.origin|default:"—" }}</td>
+                <td>
+                  <details class="product-details">
+                    <summary>查看详情</summary>
+                    <dl>
+                      <dt>型号编码</dt><dd>{{ item.model_code|default:"—" }}</dd>
+                      <dt>型号名称</dt><dd>{{ item.model_name|default:"—" }}</dd>
+                      <dt>制造商</dt><dd>{{ item.manufacturer|default:"—" }}</dd>
+                      <dt>商品年份</dt><dd>{{ item.item_year|default:"—" }}</dd>
+                    </dl>
+                  </details>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="empty" colspan="6">没有匹配的商品。</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "pagination.html" %}
+    {% endif %}
+  </section>
+{% endblock %}

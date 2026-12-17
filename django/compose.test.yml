@@ -1,0 +1,30 @@
+name: django-order-system-test
+
+services:
+  test:
+    network_mode: bridge
+    build:
+      context: .
+      target: django
+    environment:
+      DJANGO_SECRET_KEY: fixture-django-secret
+      DJANGO_DB_HOST: 192.168.0.110
+      DJANGO_DB_NAME: ecommerce_django_test
+      DJANGO_DB_USER: ecommerce_django_test_user
+      DJANGO_DB_PASSWORD_FILE: /run/secrets/test_db_password
+      DJANGO_TEST_DB_NAME: ecommerce_django_test
+      DJANGO_DB_READ_TIMEOUT: '60'
+    secrets:
+      - test_db_password
+    command:
+      - python
+      - manage.py
+      - test
+      - orders
+      - --keepdb
+      - --verbosity
+      - '1'
+
+secrets:
+  test_db_password:
+    environment: ORDER_TEST_DB_PASSWORD
