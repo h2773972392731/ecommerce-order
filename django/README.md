@@ -63,6 +63,22 @@ docker compose -f django/compose.yml logs --since 10m web order-mcp
 
 可通过开发环境中的 `python manage.py workflow_benchmark` 重跑真实历史样本。命令从标准输入读取四个 `{"number":"订单号","negative":true或false}` 项组成的 JSON 数组，要求两笔负金额和两笔常规订单，每笔调用模型五次。输出不含订单号。验收结果见[脱敏验收记录](workflow-acceptance.md)。
 
+### LangChain 工作流与补充调查
+
+从项目根目录执行 `ORDER_AI_WORKFLOW_V2=1 python3 scripts/deploy.py up` 启用新版分析。LangGraph 编排订单读取、JSON 规则检索、建议生成和引用校验。LangChain 调用与 AI 查单共用配置的 DeepSeek 或 OpenAI 模型。旧分析入口可用 `ORDER_AI_WORKFLOW_V2=0` 恢复，工单和审批记录保留。
+
+生成处理建议后，原经办人可在工单详情点「补充调查」。Deep Agents 使用已保存的脱敏事实和命中规则，输出待核对的凭据、需补充的资料及引用。可以单独重试补充调查。取消订单仍由 Django 的双人复核执行，只能写入授权开发库。
+
+真实工单的运行信息留在本地日志。LangSmith 使用独立容器执行固定合成夹具，评测容器只收到所需的模型和评测凭据。先构建工作台镜像，再从项目根目录运行下面的命令。
+
+```sh
+python3 scripts/deploy.py workflow-eval
+python3 scripts/deploy.py langsmith-key
+python3 scripts/deploy.py workflow-eval --langsmith
+```
+
+第一条在本机容器运行合成评测，调用当前配置的模型 API 并输出结果。后两条用于保存本机 LangSmith 密钥和向 `order-workflow-synthetic` 发送合成追踪及每个样例的评分。工作台容器无需 LangSmith 密钥。
+
 ## 测试及日志
 
 测试使用远端的 `ecommerce_django_test` 和专用账号，Django 在该库内运行迁移及测试清理。初次运行前在项目根目录初始化测试库。[测试库配置](../README.md#数据库与测试)

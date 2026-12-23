@@ -51,7 +51,9 @@ def percentiles(values):
 
 async def benchmark(samples):
     await verify_tool_access()
-    durations = {"mcp": [], "retrieval": [], "model": [], "total": []}
+    durations = {
+        "mcp": [], "retrieval": [], "model": [], "validation": [], "total": [],
+    }
     cases = {}
     async with httpx.AsyncClient(timeout=5, trust_env=False) as http:
         for index, sample in enumerate(samples, start=1):

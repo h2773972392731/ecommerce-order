@@ -128,7 +128,7 @@ async def fetch_history(number):
     }
 
 
-def retrieve(category, facts):
+def retrieve(category, facts, *, corpus=None):
     amount_issue = bool(facts["negative_amount"] or facts["invalid_amount"])
     state_issue = facts["missing_state"] or len(facts["states"]) > 1
     historical = facts["source"] == ExceptionCase.Source.HISTORY
@@ -144,13 +144,14 @@ def retrieve(category, facts):
         and not facts["pending"],
         "routine": not cancel and not amount_issue and not state_issue,
     }
-    try:
-        corpus = [
-            Rule.model_validate(row)
-            for row in json.loads(RULE_FILE.read_text(encoding="utf-8"))
-        ]
-    except (OSError, ValueError, TypeError, ValidationError):
-        raise StageError("no_rules") from None
+    if corpus is None:
+        try:
+            corpus = [
+                Rule.model_validate(row)
+                for row in json.loads(RULE_FILE.read_text(encoding="utf-8"))
+            ]
+        except (OSError, ValueError, TypeError, ValidationError):
+            raise StageError("no_rules") from None
     relevant = [rule for rule in corpus if triggers.get(rule.trigger)]
     return sorted(
         relevant, key=lambda rule: (category not in rule.categories, rule.id)
@@ -197,39 +198,39 @@ def validate_recommendation(content, rules, evidence):
     return result.model_dump()
 
 
-async def ask_model(category, rules, evidence):
-    if not settings.AI_API_KEY:
-        raise StageError("model_config")
+def recommendation_messages(category, rules, evidence):
     options = [
         rule.model_dump(include={"id", "title", "action", "evidence", "text"})
         for rule in rules
     ]
+    return [
+        {
+            "role": "system",
+            "content": (
+                "按演示规则和事实选择一个建议动作。只返回 json，格式示例："
+                '{"action":"可选动作","rule_ids":["规则编号"],'
+                '"evidence_ids":["事实编号"]}。'
+                "引用适用规则及其 evidence 字段。"
+                "多条适用时按列表顺序优先，禁止推测状态码含义。"
+            ),
+        },
+        {
+            "role": "user",
+            "content": json.dumps(
+                {"category": category, "rules": options, "evidence": evidence},
+                ensure_ascii=False,
+            ),
+        },
+    ]
+
+
+async def ask_model(category, rules, evidence):
+    if not settings.AI_API_KEY:
+        raise StageError("model_config")
     payload = {
         "model": settings.AI_MODEL,
         "response_format": {"type": "json_object"},
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "按演示规则和事实选择一个建议动作。只返回 json，格式示例："
-                    '{"action":"可选动作","rule_ids":["规则编号"],'
-                    '"evidence_ids":["事实编号"]}。'
-                    "引用适用规则及其 evidence 字段。"
-                    "多条适用时按列表顺序优先，禁止推测状态码含义。"
-                ),
-            },
-            {
-                "role": "user",
-                "content": json.dumps(
-                    {
-                        "category": category,
-                        "rules": options,
-                        "evidence": evidence,
-                    },
-                    ensure_ascii=False,
-                ),
-            },
-        ],
+        "messages": recommendation_messages(category, rules, evidence),
     }
     if settings.AI_PROVIDER == "deepseek":
         payload.update(thinking={"type": "disabled"}, max_tokens=350)
@@ -262,6 +263,19 @@ async def ask_model(category, rules, evidence):
 
 
 async def analyze(case, facts, request_id):
+    if settings.ORDER_AI_WORKFLOW_V2:
+        from langsmith import tracing_context
+
+        from .workflow_graph import run_graph
+
+        with tracing_context(enabled=False):
+            return await run_graph(
+                case.category, facts, case.order_no, request_id
+            )
+    return await analyze_legacy(case, facts, request_id)
+
+
+async def analyze_legacy(case, facts, request_id):
     start = perf_counter()
     timings = {}
     snapshot = {}

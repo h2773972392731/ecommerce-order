@@ -32,6 +32,8 @@ services:
       LEGACY_API_BASE_URL: http://api:8000
       HISTORY_MCP_URL: http://order-mcp:9000/mcp
       HISTORY_MCP_TOKEN_FILE: /run/secrets/history_mcp_token
+      ORDER_AI_WORKFLOW_V2: ${ORDER_AI_WORKFLOW_V2:-0}
+      LANGSMITH_TRACING: 'false'
       AI_PROVIDER: ${ORDER_AI_PROVIDER:-openai}
       OPENAI_BASE_URL: https://api.openai.com/v1
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini}

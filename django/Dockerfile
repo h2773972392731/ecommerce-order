@@ -15,6 +15,9 @@ RUN apt-get update \
     && pip install --no-cache-dir --no-index /wheels/* \
     && rm -rf /var/lib/apt/lists/* /wheels \
     && useradd --uid 10002 --no-create-home orders
+COPY requirements-workflow.txt .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --timeout 30 --retries 3 -r requirements-workflow.txt
 COPY manage.py .
 COPY order_site ./order_site
 COPY orders ./orders

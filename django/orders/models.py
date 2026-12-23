@@ -102,3 +102,29 @@ class ExceptionCase(models.Model):
                 fields=["status", "created_at"], name="case_status_date"
             )
         ]
+
+
+class ExceptionInvestigation(models.Model):
+    class Status(models.TextChoices):
+        RUNNING = "running", "调查中"
+        FAILED = "failed", "调查失败"
+        SUCCEEDED = "succeeded", "调查完成"
+
+    case = models.ForeignKey(ExceptionCase, on_delete=models.CASCADE)
+    analysis_attempt = models.PositiveIntegerField()
+    generation = models.PositiveIntegerField(default=1)
+    status = models.CharField(
+        max_length=9, choices=Status.choices, default=Status.RUNNING
+    )
+    started_at = models.DateTimeField()
+    result = models.JSONField(default=dict)
+    error = models.CharField(max_length=32, blank=True)
+    elapsed_ms = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["case", "analysis_attempt"],
+                name="unique_case_investigation_attempt",
+            )
+        ]

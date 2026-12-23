@@ -38,6 +38,10 @@ urlpatterns = [
         name="workflow_retry",
     ),
     path(
+        "exceptions/<uuid:case_id>/investigate/", workflow.investigate,
+        name="workflow_investigate",
+    ),
+    path(
         "exceptions/<uuid:case_id>/submit/", workflow.submit_review,
         name="workflow_submit",
     ),

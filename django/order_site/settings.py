@@ -96,6 +96,7 @@ LOGIN_REDIRECT_URL = "workflow_list"
 LOGOUT_REDIRECT_URL = "workflow_login"
 HISTORY_MCP_URL = environ.get("HISTORY_MCP_URL", "")
 HISTORY_MCP_TOKEN = read_secret("HISTORY_MCP_TOKEN", required=False)
+ORDER_AI_WORKFLOW_V2 = environ.get("ORDER_AI_WORKFLOW_V2") == "1"
 AI_PROVIDER = environ.get("AI_PROVIDER", "openai")
 if AI_PROVIDER == "openai":
     AI_PROVIDER_NAME = "OpenAI"

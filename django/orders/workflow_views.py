@@ -3,11 +3,14 @@ from uuid import uuid4
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.conf import settings
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import workflow_services as services
+from . import workflow_investigation_service as investigations
 from .models import ExceptionCase
 from .workflow_analysis import ACTIONS, ERRORS
 from .workflow_forms import CaseForm, ReviewForm
@@ -76,6 +79,10 @@ def case_list(request):
 def _detail_response(request, case, error=None, form=None, status=200):
     case, operator, reviewer = _case(request, case.pk)
     recommendation = case.analysis.get("recommendation", {})
+    investigation_context = (
+        investigations.detail_context(case, operator)
+        if settings.ORDER_AI_WORKFLOW_V2 else {}
+    )
     return render(
         request,
         "workflow/detail.html",
@@ -102,6 +109,7 @@ def _detail_response(request, case, error=None, form=None, status=200):
                 and case.status == Status.AWAITING
             ),
             "review_form": form or ReviewForm(),
+            **investigation_context,
         },
         status=status,
     )
@@ -119,6 +127,23 @@ def case_detail(request, case_id):
 def retry_analysis(request, case_id):
     case, _, _ = _case(request, case_id)
     services.run_analysis(case.pk, request.user, request.request_id)
+    return redirect("workflow_detail", case_id=case_id)
+
+
+@login_required
+@require_POST
+def investigate(request, case_id):
+    if not settings.ORDER_AI_WORKFLOW_V2:
+        raise Http404
+    case, operator, _ = _case(request, case_id)
+    if not operator:
+        raise PermissionDenied
+    try:
+        investigations.run_investigation(
+            case.id, request.user, request.request_id
+        )
+    except services.WorkflowConflict as error:
+        return _detail_response(request, case, error=str(error), status=409)
     return redirect("workflow_detail", case_id=case_id)
 
 

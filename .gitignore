@@ -157,6 +157,7 @@ activemq-data/
 # Environments
 .env
 .envrc
+/.secrets/langsmith_api_key
 .venv
 env/
 venv/

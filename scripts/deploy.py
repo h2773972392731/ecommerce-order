@@ -64,13 +64,18 @@ def verify_deepseek_key(key):
         ) from None
 
 
-def compose_env():
+def model_configuration():
     provider = read_secret("ai_provider", required=False).strip() or "openai"
     if provider not in PROVIDERS:
         raise SystemExit("AI 服务商配置无效")
     key = os.environ.get(f"{provider.upper()}_API_KEY") or read_secret(
         f"{provider}_api_key", required=False
     )
+    return provider, key
+
+
+def compose_env():
+    provider, key = model_configuration()
     token = read_secret("history_mcp_token", required=False)
     if not token:
         try:
@@ -108,16 +113,65 @@ def workflow_users(command):
         print(f"{username} 的本机密码文件 {PRIVATE / name}")
 
 
+def workflow_eval(cloud):
+    provider, model_key = model_configuration()
+    if not model_key:
+        raise SystemExit("请先配置模型 API Key。")
+    environment = {
+        **os.environ,
+        "ORDER_AI_PROVIDER": provider,
+        "WORKFLOW_EVAL_MODEL_KEY": model_key,
+        "LANGSMITH_PROJECT": "order-workflow-synthetic",
+    }
+    variables = [
+        "ORDER_AI_PROVIDER", "WORKFLOW_EVAL_MODEL_KEY", "OPENAI_MODEL",
+        "DEEPSEEK_MODEL", "LANGSMITH_PROJECT",
+    ]
+    if cloud:
+        key = os.environ.get("LANGSMITH_API_KEY") or read_secret(
+            "langsmith_api_key", required=False
+        )
+        if not key:
+            raise SystemExit("请先运行 deploy.py langsmith-key 配置密钥。")
+        environment["LANGSMITH_API_KEY"] = key
+        variables.append("LANGSMITH_API_KEY")
+    command = ["docker", "run", "--rm"]
+    for name in variables:
+        command.extend(("--env", name))
+    command.extend((
+        "django-order-system-web:local", "python",
+        "-m", "orders.workflow_evaluation",
+    ))
+    if cloud:
+        command.append("--langsmith")
+    subprocess.run(command, env=environment, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="管理本机 Django 订单工作台")
     parser.add_argument(
         "action",
         choices=[
             "up", "down", "status", "openai-key", "deepseek-key",
-            "workflow-users",
+            "langsmith-key", "workflow-users", "workflow-eval",
         ],
     )
+    parser.add_argument("--langsmith", action="store_true")
     args = parser.parse_args()
+    if args.langsmith and args.action != "workflow-eval":
+        parser.error("--langsmith 仅用于 workflow-eval")
+    if args.action == "workflow-eval":
+        workflow_eval(args.langsmith)
+        return
+    if args.action == "langsmith-key":
+        if not sys.stdin.isatty():
+            raise SystemExit("请在终端交互输入 LangSmith API Key。")
+        key = getpass.getpass("请输入 LangSmith API Key ").strip()
+        if not key:
+            raise SystemExit("未输入 LangSmith API Key。")
+        save_secret("langsmith_api_key", key, replace=True)
+        print("LangSmith 密钥已保存，仅供合成评测命令使用。")
+        return
     if args.action.endswith("-key"):
         provider = args.action.removesuffix("-key")
         if not sys.stdin.isatty():

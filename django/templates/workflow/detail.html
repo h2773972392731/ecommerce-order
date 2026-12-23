@@ -54,6 +54,33 @@
       {% endfor %}
     </section>
   {% endif %}
+  {% if investigation or investigation_available %}
+    <section class="surface workflow-panel">
+      <h2>补充调查</h2>
+      {% if investigation %}
+        <p>{{ investigation.get_status_display }}</p>
+        {% if investigation_error %}<p class="notice error" role="alert">{{ investigation_error }}</p>{% endif %}
+        {% if investigation.result.checklist %}
+          <h3>需核对的证据</h3>
+          <ul>
+            {% for item in investigation.result.checklist %}
+              <li>{{ item.check }} · <code>{{ item.evidence_id }}</code> · {{ item.rule_id }} v{{ item.version }}</li>
+            {% endfor %}
+          </ul>
+          {% if investigation.result.missing_information %}
+            <h3>待补充资料</h3>
+            <ul>{% for item in investigation.result.missing_information %}<li>{{ item }}</li>{% endfor %}</ul>
+          {% endif %}
+        {% endif %}
+      {% endif %}
+      {% if investigation_available %}
+        <form method="post" action="{% url 'workflow_investigate' case.pk %}">
+          {% csrf_token %}
+          <button class="button secondary" type="submit">{% if investigation %}重试补充调查{% else %}补充调查{% endif %}</button>
+        </form>
+      {% endif %}
+    </section>
+  {% endif %}
   <section class="surface workflow-panel">
     <h2>人工复核记录</h2>
     <p>经办人 {{ case.operator.username }} · {{ case.created_at|date:"Y-m-d H:i:s" }}</p>
