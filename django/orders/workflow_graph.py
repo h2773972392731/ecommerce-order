@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from time import perf_counter
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 from django.conf import settings
 from langchain_deepseek import ChatDeepSeek
@@ -69,12 +69,37 @@ async def generate(category, rules, evidence):
     return message.content
 
 
-class AnalysisState(TypedDict, total=False):
+ModelOutput = str | list[str | dict]
+
+
+class AnalysisInput(TypedDict):
     category: str
-    facts: dict | None
+    facts: NotRequired[dict | None]
+
+
+class RuleInput(TypedDict):
+    category: str
+    facts: dict
+
+
+class MatchedRules(TypedDict):
     matched_rules: list[dict]
     evidence: dict
-    model_output: str | list
+
+
+class ModelInput(MatchedRules):
+    category: str
+
+
+class CitationInput(MatchedRules):
+    model_output: ModelOutput
+
+
+# 整张图的状态逐步填充，每个节点的输入类型声明上游已提供的字段。
+class AnalysisState(AnalysisInput, total=False):
+    matched_rules: list[dict]
+    evidence: dict
+    model_output: ModelOutput
     recommendation: dict
 
 
@@ -96,7 +121,7 @@ class AnalysisRun:
             self.timings[name] = round((perf_counter() - start) * 1000, 1)
 
 
-async def read_order(state: AnalysisState, runtime: Runtime[AnalysisRun]):
+async def read_order(state: AnalysisInput, runtime: Runtime[AnalysisRun]):
     run = runtime.context
     facts = state.get("facts")
     with run.measure("mcp" if facts is None else "development"):
@@ -106,7 +131,9 @@ async def read_order(state: AnalysisState, runtime: Runtime[AnalysisRun]):
     return {"facts": facts}
 
 
-def retrieve_rules(state: AnalysisState, runtime: Runtime[AnalysisRun]):
+def retrieve_rules(
+    state: RuleInput, runtime: Runtime[AnalysisRun]
+) -> MatchedRules:
     run = runtime.context
     with run.measure("retrieval"):
         rules = run.select_rules(state["category"], state["facts"])
@@ -118,7 +145,7 @@ def retrieve_rules(state: AnalysisState, runtime: Runtime[AnalysisRun]):
 
 
 async def generate_suggestion(
-    state: AnalysisState, runtime: Runtime[AnalysisRun]
+    state: ModelInput, runtime: Runtime[AnalysisRun]
 ):
     run = runtime.context
     with run.measure("model"):
@@ -131,7 +158,7 @@ async def generate_suggestion(
     return {"model_output": content}
 
 
-def validate_citations(state: AnalysisState, runtime: Runtime[AnalysisRun]):
+def validate_citations(state: CitationInput, runtime: Runtime[AnalysisRun]):
     with runtime.context.measure("validation"):
         rules = [
             analysis.Rule.model_validate(row) for row in state["matched_rules"]
